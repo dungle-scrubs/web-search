@@ -61,7 +61,7 @@
     }
   },
   "dependencies": {
-    "commander": "^15.0.0",
+    "commander": "^15.1.0",
     "effect": "^4.2.2"
   },
   "devDependencies": {
