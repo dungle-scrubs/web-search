@@ -37,11 +37,25 @@ export const services = [
 ] as const satisfies readonly Provider[];
 export type Keys = Readonly<Record<Provider, boolean>>;
 
+/** HTTP allows three ways to write a date. The first is the current one. */
+export const dateForms = ["fixdate", "rfc850", "asctime"] as const;
+type DateForm = (typeof dateForms)[number];
+function httpDate(time: number, form: DateForm): string {
+  const fixdate = new Date(time).toUTCString();
+  const [, date = "", month = "", year = "", clock = ""] = fixdate.split(" ");
+  const weekday = fixdate.slice(0, 3);
+  if (form === "asctime")
+    return `${weekday} ${month} ${String(Number(date)).padStart(2)} ${clock} ${year}`;
+  if (form === "fixdate") return fixdate;
+  const names = "Sunday Monday Tuesday Wednesday Thursday Friday Saturday".split(" ");
+  const name = names[new Date(time).getUTCDay()];
+  return `${name}, ${date}-${month}-${year.slice(2)} ${clock} GMT`;
+}
 /** How a rate-limited service says when to come back. */
 export type Wait =
   | { readonly as: "nothing" }
   | { readonly as: "seconds"; readonly seconds: number }
-  | { readonly as: "date"; readonly seconds: number }
+  | { readonly as: "date"; readonly seconds: number; readonly form: DateForm }
   | { readonly as: "malformed"; readonly text: string };
 
 export type Reply =
@@ -413,7 +427,7 @@ function speak(
             ? wait.text
             : wait.as === "seconds"
               ? String(wait.seconds)
-              : new Date(now + wait.seconds * 1000).toUTCString(),
+              : httpDate(now + wait.seconds * 1000, wait.form),
       });
     }
     case "spent":

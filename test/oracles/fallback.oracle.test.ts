@@ -267,6 +267,28 @@ oracleProperty({
           ]),
       },
       {
+        name: "a Parallel key refused while open Parallel rests",
+        enters: ["resting open Parallel gets its one try"],
+        build: (base) =>
+          rewrite(base, [
+            { wait: 0, latency: 0, freshness: null, keys: keys(), replies: broken },
+            {
+              wait: 1000,
+              latency: 0,
+              freshness: null,
+              keys: keys("parallel"),
+              replies: { ...broken, parallel: down },
+            },
+            {
+              wait: 1000,
+              latency: 0,
+              freshness: null,
+              keys: keys("parallel"),
+              replies: { ...broken, parallel: { is: "status", status: 401 } },
+            },
+          ]),
+      },
+      {
         name: "nothing to find",
         enters: ["every valid answer empty"],
         build: (base) =>

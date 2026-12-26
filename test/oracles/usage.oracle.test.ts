@@ -70,7 +70,7 @@ const reports: fc.Arbitrary<History> = fc.record({
     keenable: fc.option(
       fc.record({
         available: amount,
-        price: fc.option(fc.integer({ min: 0, max: 100 })),
+        price: fc.option(fc.integer({ min: -100, max: 100 })),
       }),
     ),
     firecrawl: fc.option(
@@ -127,7 +127,10 @@ function row(
     return {
       ...live,
       remaining: keenable.available / 1e4,
-      numbers: keenable.price ? [Math.floor(keenable.available / keenable.price)] : [],
+      numbers:
+        (keenable.price ?? 0) > 0 && keenable.price
+          ? [Math.floor(keenable.available / keenable.price)]
+          : [],
     };
   if (service === "firecrawl" && firecrawl)
     return {
@@ -234,7 +237,7 @@ oracleProperty({
     authority:
       "README.md, 'CLI': 'Unknown values appear as a dash or JSON null' and 'Brave figures reflect the last recorded response'; the owner's request for a real-time view of usage, 2026-12-26.",
     limits:
-      "The estimate of searches left may be one off, because it divides fractions of a dollar. The wording of notes and the printed table are not checked here, and neither is asking the services at the same time.",
+      "Keenable's estimate of searches left may be one off, because it divides fractions of a dollar. The wording of notes and the printed table are not checked here, and neither is asking the services at the same time.",
   },
   histories: {
     arbitrary: reports,
@@ -370,7 +373,11 @@ oracleProperty({
         const said = seen[at]?.numbers ?? [];
         const close =
           said.length === numbers.length &&
-          numbers.every((n, i) => Math.abs(n - (said[i] ?? Number.NaN)) <= 1);
+          numbers.every(
+            (n, i) =>
+              Math.abs(n - (said[i] ?? Number.NaN)) <=
+              (provider === "keenable" ? 1 : 0),
+          );
         if (!close)
           return violation(
             checkpoint,

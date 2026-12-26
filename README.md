@@ -64,7 +64,8 @@ The CLI saves cooldowns and Brave usage in
 `${XDG_STATE_HOME:-~/.local/state}/web-search/state.json`. It stores neither
 queries nor keys. Searches continue if state is missing, corrupt or unwritable.
 If the first pass finds nothing, the tool retries providers skipped because
-of a pre-existing rate limit or outage once. Quota and authentication
+of a pre-existing rate limit or outage once. If that retry shows that the
+Parallel key is refused, anonymous Parallel gets its one try too. Quota and authentication
 cooldowns stay in effect.
 
 ## Library

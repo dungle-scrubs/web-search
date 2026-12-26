@@ -12,7 +12,7 @@
  * may land last, and which one does is chance, so the driver records only
  * whether the loaded state is one of the two.
  */
-import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -78,6 +78,10 @@ const example: State = {
     { mode: null, provider: "exa", reason: "quota", until: 1_798_243_200_000 },
   ],
 };
+/** As long as a generated state gets. */
+const busy: State = {
+  cooldowns: Array.from({ length: 4 }, () => example.cooldowns).flat(),
+};
 function damaged(value: State, how: Damage): string {
   const whole = JSON.stringify(value);
   const [first] = example.cooldowns;
@@ -101,6 +105,8 @@ function damaged(value: State, how: Damage): string {
 
 interface Seen {
   readonly loaded: State | "one of the two";
+  /** Whether anybody reading during a write saw something never written. */
+  readonly torn: boolean;
   readonly files: readonly string[];
   readonly modes: readonly number[] | null;
 }
@@ -131,6 +137,14 @@ oracleProperty({
         name: "two saves at once",
         enters: ["saved twice at once"],
         build: () => [{ does: "save both", state: example, other: nothing }],
+      },
+      {
+        name: "two saves at once over an older state",
+        enters: ["saved twice at once"],
+        build: () => [
+          { does: "save", state: example },
+          { does: "save both", state: busy, other: example },
+        ],
       },
       {
         name: "a folder in the way",
@@ -184,10 +198,27 @@ oracleProperty({
       run(Effect.flatMap(CooldownStore, (store) => store.save(value)));
     try {
       await witness(observe, async () => {
+        const load = async (): Promise<unknown> =>
+          JSON.parse(
+            JSON.stringify(
+              await run(Effect.flatMap(CooldownStore, (store) => store.load)),
+            ),
+          );
+        const among = (value: unknown, states: readonly unknown[]) =>
+          states.some((one) =>
+            isDeepStrictEqual(value, JSON.parse(JSON.stringify(one))),
+          );
+        // Somebody else's folders are open to all, whatever the umask here.
+        const open = async () => {
+          if ((await mkdir(folder, { recursive: true })) === undefined) return;
+          for (const one of [dirname(folder), folder]) await chmod(one, 0o755);
+        };
+        let before: unknown = nothing;
         for (const [index, event] of history.entries()) {
+          let torn = false;
           const clear = () => rm(path, { force: true, recursive: true });
           const place = async (text: string) => {
-            await mkdir(folder, { mode: 0o755, recursive: true });
+            await open();
             await clear();
             await writeFile(path, text);
           };
@@ -202,7 +233,18 @@ oracleProperty({
               await save(event.state);
               break;
             case "save both":
-              await Promise.all([save(event.state), save(event.other)]);
+              {
+                // Another run keeps reading until both writes are done.
+                let writing = true;
+                const reader = (async () => {
+                  while (writing)
+                    if (!among(await load(), [before, event.state, event.other]))
+                      torn = true;
+                })();
+                await Promise.all([save(event.state), save(event.other)]);
+                writing = false;
+                await reader;
+              }
               break;
             case "edit":
               await place(JSON.stringify(event.state));
@@ -215,22 +257,19 @@ oracleProperty({
               break;
             case "block":
               await clear();
-              await mkdir(path, { mode: 0o755, recursive: true });
+              await open();
+              await mkdir(path);
               await save(event.state);
               break;
           }
-          const loaded = await run(
-            Effect.flatMap(CooldownStore, (store) => store.load),
-          );
-          const text = JSON.stringify(loaded);
+          const loaded = await load();
+          before = loaded;
           const either =
-            event.does === "save both" &&
-            [event.state, event.other].some((one) =>
-              isDeepStrictEqual(JSON.parse(text), JSON.parse(JSON.stringify(one))),
-            );
+            event.does === "save both" && among(loaded, [event.state, event.other]);
           const wrote = event.does === "save" || event.does === "save both";
           observe(`event ${index + 1}`, {
-            loaded: either ? "one of the two" : JSON.parse(text),
+            loaded: either ? "one of the two" : (loaded as State),
+            torn,
             files: await readdir(folder).catch(() => []),
             modes: wrote
               ? await Promise.all(
@@ -259,6 +298,7 @@ oracleProperty({
       if (!seen) return violation(checkpoint, "never got this far", "never fails");
       const verdict =
         differs(checkpoint, "loads a whole state", seen.loaded, owed) ??
+        differs(checkpoint, "loads a whole state", seen.torn, false) ??
         differs(
           checkpoint,
           "leaves nothing behind",

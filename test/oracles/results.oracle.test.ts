@@ -167,7 +167,7 @@ oracleProperty({
     authority:
       "README.md, 'CLI' (count and output); test/search.test.ts, which keeps API keys out of output.",
     limits:
-      "A character is a Unicode code point, so an emoji built from several may be cut between them. A key in another form, such as URL-encoded, is not recognized. Two configured keys that overlap other than by one starting with the other are not covered.",
+      "A character is a Unicode code point, so an emoji built from several may be cut between them. A key in another form, such as URL-encoded, is not recognized. Two configured keys that overlap other than by one starting with the other are not covered, nor is a key that contains the text [redacted].",
   },
   histories: {
     arbitrary: histories,

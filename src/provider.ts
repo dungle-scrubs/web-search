@@ -55,8 +55,11 @@ function classify(
     )
       return fail("quota", midnight(now));
     const retry = headers["retry-after"] ?? "";
-    // Date.parse reads "-5" and "1.5" as days in 2001, so accept only HTTP dates.
-    const date = / GMT$/.test(retry) ? Date.parse(retry) : Number.NaN;
+    // Date.parse reads "-5" and "1.5" as days in 2001, so accept only the three
+    // HTTP date forms. The oldest ends in the year and leaves out the zone.
+    const date = /^[A-Z][a-z]+,? .+ \d\d:\d\d:\d\d( GMT| \d{4})$/.test(retry)
+      ? Date.parse(retry.endsWith(" GMT") ? retry : `${retry} GMT`)
+      : Number.NaN;
     const at = /^\d+$/.test(retry) ? now + Number(retry) * 1000 : date;
     return fail("rate_limited", Number.isFinite(at) ? at : now + 60000);
   }

@@ -75,9 +75,10 @@ export const usage = Effect.fn("usage")(function* () {
             return {
               ...live,
               remaining,
-              note: price
-                ? `About ${Math.floor(remaining / price)} searches at the search.pro price`
-                : "search.pro price unknown",
+              note:
+                price && price > 0
+                  ? `About ${Math.floor(remaining / price)} searches at the search.pro price`
+                  : "search.pro price unknown",
             };
           }
           case "parallel":

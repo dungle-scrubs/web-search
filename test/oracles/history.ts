@@ -9,7 +9,7 @@
 import fc from "fast-check";
 import type { Freshness, Provider, Reason } from "../../src/types.js";
 import type { Balance, Keys, Lane, Meter, Reply, Wait } from "./world.js";
-import { services } from "./world.js";
+import { dateForms, services } from "./world.js";
 
 export interface Step {
   /** Milliseconds since the last search ended. Negative when a clock is set back. */
@@ -44,10 +44,14 @@ const seconds = near([0, 5, 60, 3600, 86400, 30 * 86400], 2);
 const wait: fc.Arbitrary<Wait> = fc.oneof(
   fc.record({ as: is("nothing") }),
   fc.record({ as: is("seconds"), seconds }),
-  fc.record({ as: is("date"), seconds: fc.integer({ min: -120, max: 7200 }) }),
+  fc.record({
+    as: is("date"),
+    seconds: fc.integer({ min: -120, max: 7200 }),
+    form: fc.constantFrom(...dateForms),
+  }),
   fc.record({
     as: is("malformed"),
-    text: fc.constantFrom("-5", "1.5", "soon", "", "+30", "5 seconds"),
+    text: fc.constantFrom("-5", "1.5", "1.5 GMT", "soon", "", "+30", "5 seconds"),
   }),
 );
 const failure = fc.oneof(
@@ -190,6 +194,7 @@ export const states = [
   "paused lane passed over",
   "open Parallel after a refused key",
   "open Parallel on the second pass",
+  "resting open Parallel gets its one try",
   "every valid answer empty",
   "nobody answered",
   "low balance",
@@ -326,7 +331,11 @@ export function expectSearch(
     return null;
   }
 
-  /** One lane's turn, with the detour from a refused Parallel key. */
+  /**
+   * One lane's turn, with the detour from a refused Parallel key. On the second
+   * pass the detour can lead to an open lane that is itself resting. It has not
+   * had its turn yet, so it gets the same one try as every resting lane.
+   */
   function turn(lane: Lane, second: boolean): { lane: Lane; found: number } | null {
     if (lane === "parallel-open" && step.freshness) {
       skips.push({ lane, reason: "unsupported", retryAt: null });
@@ -340,6 +349,8 @@ export function expectSearch(
       skips.push({ lane, reason: pause.reason, retryAt: pause.until });
       if (passing) later.push(lane);
     } else {
+      if (pause && lane === "parallel-open" && !later.includes(lane))
+        entered.add("resting open Parallel gets its one try");
       const found = ask(lane);
       if (found !== null) return { lane, found };
     }
