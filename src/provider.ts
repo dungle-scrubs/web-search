@@ -33,6 +33,28 @@ export function monthly(header: string | undefined): number | null {
 export function midnight(now: number): number {
   return (Math.floor(now / dayMs) + 1) * dayMs;
 }
+const month = "(?<month>Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)";
+const clock = "(?<clock>\\d\\d:\\d\\d:\\d\\d)";
+const dateForms = [
+  `(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), (?<day>\\d\\d) ${month} (?<year>\\d{4}) ${clock} GMT`,
+  `(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, (?<day>\\d\\d)-${month}-(?<year>\\d\\d) ${clock} GMT`,
+  `(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) ${month} (?<day>[ \\d]\\d) ${clock} (?<year>\\d{4})`,
+].map((form) => new RegExp(`^${form}$`));
+/**
+ * Reads the three date forms of RFC 9110, section 5.6.7, and gives NaN for any
+ * other text. Date.parse alone reads "-5" and "1.5" as days in 2001.
+ */
+function httpDate(text: string, now: number): number {
+  const parts = dateForms.map((form) => form.exec(text)?.groups).find(Boolean);
+  if (!parts) return Number.NaN;
+  let year = Number(parts.year);
+  if (parts.year?.length === 2) {
+    // The latest year with these digits that is at most 50 years ahead.
+    const latest = new Date(now).getUTCFullYear() + 50;
+    year = latest - ((latest - year) % 100);
+  }
+  return Date.parse(`${parts.day} ${parts.month} ${year} ${parts.clock} GMT`);
+}
 function classify(
   provider: Name,
   { headers, status, text }: HttpResponse,
@@ -55,12 +77,7 @@ function classify(
     )
       return fail("quota", midnight(now));
     const retry = headers["retry-after"] ?? "";
-    // Date.parse reads "-5" and "1.5" as days in 2001, so accept only the three
-    // HTTP date forms. The oldest ends in the year and leaves out the zone.
-    const date = /^[A-Z][a-z]+,? .+ \d\d:\d\d:\d\d( GMT| \d{4})$/.test(retry)
-      ? Date.parse(retry.endsWith(" GMT") ? retry : `${retry} GMT`)
-      : Number.NaN;
-    const at = /^\d+$/.test(retry) ? now + Number(retry) * 1000 : date;
+    const at = /^\d+$/.test(retry) ? now + Number(retry) * 1000 : httpDate(retry, now);
     return fail("rate_limited", Number.isFinite(at) ? at : now + 60000);
   }
   return fail(status >= 500 ? "unavailable" : "bad_request");

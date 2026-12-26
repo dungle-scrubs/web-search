@@ -163,7 +163,7 @@ async function drive(
   type Now = Searches["steps"][number] & { books?: Books; started: number };
   let script = { ...searches.steps[0], started: 0 } as Now;
   const program = Effect.gen(function* () {
-    yield* TestClock.setTime(firstDay + searches.timeOfDay);
+    yield* TestClock.setTime(searches.opens + searches.timeOfDay);
     for (const [index, step] of searches.steps.entries()) {
       const started = yield* TestClock.testClockWith((clock) =>
         Effect.sync(() => clock.currentTimeMillisUnsafe() + step.wait),

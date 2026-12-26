@@ -25,10 +25,11 @@ import { webSearch } from "../../src/search.js";
 import { Settings } from "../../src/settings.js";
 import { memoryStore } from "../../src/store.js";
 import {
+  day,
   expectAll,
-  firstDay,
   type History,
   histories,
+  newYears,
   rewrite,
   type Skip,
   states,
@@ -71,7 +72,7 @@ async function drive(
     started: number;
   };
   const program = Effect.gen(function* () {
-    yield* TestClock.setTime(firstDay + history.timeOfDay);
+    yield* TestClock.setTime(history.opens + history.timeOfDay);
     for (const [index, step] of history.steps.entries()) {
       const now = yield* TestClock.testClockWith((clock) =>
         Effect.sync(() => clock.currentTimeMillisUnsafe()),
@@ -153,6 +154,7 @@ oracleProperty({
     "src/store.ts#active",
     "src/provider.ts#classify",
     "src/provider.ts#request",
+    "src/provider.ts#httpDate",
     "src/provider.ts#post",
     "src/provider.ts#after",
     "src/provider.ts#monthly",
@@ -348,6 +350,31 @@ oracleProperty({
             },
           ]),
       },
+      ...newYears.map((opens) => ({
+        name: `a two-digit year across New Year ${new Date(opens).getUTCFullYear() + 1}`,
+        enters: ["paused lane passed over"],
+        build: (base: History): History => ({
+          ...rewrite(base, [
+            {
+              wait: 0,
+              latency: 0,
+              freshness: null,
+              keys: keys(),
+              replies: {
+                ...broken,
+                "keenable-open": {
+                  is: "busy",
+                  body: "json",
+                  wait: { as: "date", form: "rfc850", seconds: 1800 },
+                },
+              },
+            },
+            { wait: 90_000, freshness: null, keys: keys(), replies: broken },
+          ]),
+          opens,
+          timeOfDay: day - 60_000,
+        }),
+      })),
       {
         name: "TinyFish's free searches are used up",
         enters: ["allowance back at midnight"],

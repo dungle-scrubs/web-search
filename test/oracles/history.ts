@@ -23,6 +23,8 @@ export interface Step {
   readonly latency: number;
 }
 export interface History {
+  /** The day of the first search: a usual one, or the last of an awkward year. */
+  readonly opens: number;
   /** Time of day of the first search: free allowances return at midnight UTC. */
   readonly timeOfDay: number;
   readonly steps: readonly Step[];
@@ -33,6 +35,8 @@ const minute = 60 * second;
 const hour = 60 * minute;
 export const day = 24 * hour;
 export const firstDay = Date.UTC(2026, 11, 26);
+// Dates with two-digit years are hard to read around these New Years.
+export const newYears = [Date.UTC(2049, 11, 31), Date.UTC(2099, 11, 31)] as const;
 
 // Waits sit around every pause length the rules name: 60 s, 10 min, 1 h, 24 h.
 const near = (values: readonly number[], spread: number) =>
@@ -51,7 +55,16 @@ const wait: fc.Arbitrary<Wait> = fc.oneof(
   }),
   fc.record({
     as: is("malformed"),
-    text: fc.constantFrom("-5", "1.5", "1.5 GMT", "soon", "", "+30", "5 seconds"),
+    text: fc.constantFrom(
+      "-5",
+      "1.5",
+      "1.5 GMT",
+      "Fake Dec 26 23:59:59 2026",
+      "soon",
+      "",
+      "+30",
+      "5 seconds",
+    ),
   }),
 );
 const failure = fc.oneof(
@@ -132,6 +145,7 @@ const step: fc.Arbitrary<Step> = fc.record({
   latency: fc.integer({ min: 0, max: 15 * second }),
 });
 export const histories: fc.Arbitrary<History> = fc.record({
+  opens: fc.constantFrom(firstDay, ...newYears),
   timeOfDay: fc.integer({ min: 0, max: day - 1 }),
   steps: fc.array(step, { minLength: 1, maxLength: 5 }),
 });
@@ -408,7 +422,7 @@ export function showing(
 export function expectAll(
   history: History,
 ): readonly (Expected & { started: number })[] {
-  let now = firstDay + history.timeOfDay;
+  let now = history.opens + history.timeOfDay;
   let pauses: Pauses = {};
   let allowance: Allowance | null = null;
   return history.steps.map((step) => {
