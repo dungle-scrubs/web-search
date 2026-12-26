@@ -1,7 +1,7 @@
 {
   "name": "@dungle-scrubs/web-search",
   "version": "0.3.0",
-  "description": "Web search CLI and library: Brave with Serper fallback, normalized SERP results.",
+  "description": "Web search CLI and Effect library with six providers, keyless fallback and usage reports.",
   "type": "module",
   "license": "MIT",
   "author": "Kevin Frilot <kevin@dungle-scrubs.dev>",
@@ -16,7 +16,11 @@
   "keywords": [
     "web-search",
     "brave-search",
-    "serper",
+    "keenable",
+    "parallel",
+    "exa",
+    "firecrawl",
+    "tinyfish",
     "serp",
     "search-engine",
     "cli",

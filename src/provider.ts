@@ -1,0 +1,111 @@
+import { Clock, Effect, Option } from "effect";
+import { ProviderError } from "./errors.js";
+import type { HttpRequest, HttpResponse } from "./http.js";
+import { HttpClient } from "./http.js";
+import { errorBody } from "./schema.js";
+import type { SettingsShape } from "./settings.js";
+import type { Freshness, Provider as Name, Source } from "./types.js";
+export interface SearchInput {
+  readonly count: number;
+  readonly freshness: Freshness | undefined;
+  readonly key: string;
+  readonly now: number;
+  readonly query: string;
+  readonly recordBrave: (headers: Record<string, string>, now: number) => void;
+}
+export interface Provider {
+  readonly name: Name;
+  readonly search: (
+    input: SearchInput,
+  ) => Effect.Effect<readonly Source[], ProviderError, HttpClient>;
+}
+export const days = { day: 1, week: 7, month: 30, year: 365 };
+export const dayMs = 86400000;
+export function after({ freshness, now }: SearchInput): string | undefined {
+  return freshness ? new Date(now - days[freshness] * dayMs).toISOString() : undefined;
+}
+export function monthly(header: string | undefined): number | null {
+  const value = header?.split(",")[1]?.trim();
+  return value && /^\d+$/.test(value) && Number.isSafeInteger(Number(value))
+    ? Number(value)
+    : null;
+}
+export function midnight(now: number): number {
+  return (Math.floor(now / dayMs) + 1) * dayMs;
+}
+function classify(
+  provider: Name,
+  { headers, status, text }: HttpResponse,
+  now: number,
+): ProviderError {
+  const fail = (reason: ProviderError["reason"], retryAt?: number) =>
+    new ProviderError({ provider, reason, retryAt });
+  if (status === 402) return fail("quota");
+  if (status === 401 || status === 403) return fail("auth");
+  if (status === 429) {
+    const body = Option.getOrUndefined(errorBody(text));
+    const error = body?.error ?? body;
+    if (provider === "brave" && error?.code === "QUOTA_LIMITED") {
+      const seconds = monthly(headers["x-ratelimit-reset"]);
+      return fail("quota", seconds === null ? undefined : now + seconds * 1000);
+    }
+    if (
+      provider === "tinyfish" &&
+      error?.details?.reason === "free_allowance_exhausted"
+    )
+      return fail("quota", midnight(now));
+    const retry = headers["retry-after"] ?? "";
+    const at = /^\d+$/.test(retry) ? now + Number(retry) * 1000 : Date.parse(retry);
+    return fail("rate_limited", Number.isFinite(at) ? at : now + 60000);
+  }
+  return fail(status >= 500 ? "unavailable" : "bad_request");
+}
+export const request = Effect.fn("Provider.request")(function* (
+  provider: Name,
+  req: HttpRequest,
+  observe?: SearchInput["recordBrave"],
+) {
+  const http = yield* HttpClient;
+  const response = yield* http
+    .request(req)
+    .pipe(
+      Effect.mapError(() => new ProviderError({ provider, reason: "unavailable" })),
+    );
+  const now = yield* Clock.currentTimeMillis;
+  observe?.(response.headers, now);
+  if (response.status < 200 || response.status >= 300)
+    return yield* classify(provider, response, now);
+  return response.text;
+});
+export function post(
+  url: string,
+  headers: Record<string, string>,
+  body: unknown,
+): HttpRequest {
+  return {
+    body: JSON.stringify(body),
+    headers: { "Content-Type": "application/json", ...headers },
+    method: "POST",
+    url,
+  };
+}
+
+export function normalize(
+  results: readonly Source[],
+  count: number,
+  settings: SettingsShape,
+): Source[] {
+  const keys = Object.values(settings)
+    .map((k) => k?.trim())
+    .filter((k) => !!k);
+  function clean(value: string): string {
+    for (const key of keys) if (key) value = value.replaceAll(key, "[redacted]");
+    return value;
+  }
+  return results.slice(0, count).map((item) => ({
+    published: item.published === null ? null : clean(item.published),
+    snippet: clean(item.snippet).replace(/\s+/g, " ").trim().slice(0, 1000),
+    title: clean(item.title),
+    url: clean(item.url),
+  }));
+}
