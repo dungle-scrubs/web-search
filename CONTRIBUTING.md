@@ -35,8 +35,8 @@ The pre-commit hook runs format → lint → typecheck on staged files.
 
 - **TypeScript strict.** `noUncheckedIndexedAccess`, `noUnusedLocals`, `noUnusedParameters` are on. No `any` types.
 - **Effect-native.** New code that touches IO uses Effect services and layers rather than side-effecting directly.
-- **Tests.** Every new behavior should have a test. The test helpers in `test/helpers.ts` provide `stubHttp` for injecting a fake transport without touching `globalThis.fetch`.
-- **Formatting.** Biome with double quotes, 88-char line width. No bikeshedding — just run `pnpm format`.
+- **Tests.** Every new behavior should have a test. The test helpers in `test/helpers.ts` provide `fixture` for injecting a fake transport without touching `globalThis.fetch`.
+- **Formatting.** Biome with double quotes, 88-char line width. Run `pnpm format`.
 - **Commits.** Follow [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `test:`, `chore:`, `build:`, `refactor:`. Breaking changes get a `!` after the type (`feat!: …`) or a `BREAKING CHANGE:` footer.
 
 ## Pull requests

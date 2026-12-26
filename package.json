@@ -1,7 +1,7 @@
 {
   "name": "@dungle-scrubs/web-search",
   "version": "0.3.0",
-  "description": "Web search CLI and Effect library with six providers, keyless fallback and usage reports.",
+  "description": "Your agent's web search keeps working when a provider runs out.",
   "type": "module",
   "license": "MIT",
   "author": "Kevin Frilot <kevin@dungle-scrubs.dev>",
@@ -39,7 +39,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "docs"
   ],
   "engines": {
     "node": ">=22.12.0"
@@ -70,6 +71,7 @@
     "fast-check": "^4.11.1",
     "lefthook": "^2.1.9",
     "typescript": "^6.0.3",
-    "vitest": "^4.1.9"
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12"
   }
 }

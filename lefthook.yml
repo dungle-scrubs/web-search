@@ -10,3 +10,12 @@ pre-commit:
       run: pnpm biome lint {staged_files}
     typecheck:
       run: pnpm typecheck
+
+pre-push:
+  commands:
+    secrets:
+      # Scans local history only. Nothing is sent to a provider.
+      run: >-
+        command -v trufflehog >/dev/null
+        || { echo "trufflehog is not installed, so the secret scan did not run"; exit 0; };
+        trufflehog git "file://$PWD" --no-verification --no-update --fail --fail-on-scan-errors
