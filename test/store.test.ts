@@ -82,7 +82,7 @@ it("separates keys and caps monthly and rate cooldowns", async () => {
   expect(state.brave).toMatchObject({ limit: 2000, remaining: 0 });
   expect(state.brave?.reset).toBeGreaterThan(start + 86400000);
   const spans = state.cooldowns.map((c) => Math.round((c.until - start) / 1000));
-  expect(spans.slice(0, 4)).toEqual([5, 3600, 3600, 86400]);
+  expect(spans.slice(0, 4)).toEqual([5, 3600, 600, 86400]);
   expect(state.cooldowns.at(-1)?.until).toBe(
     (Math.floor(start / 86400000) + 1) * 86400000,
   );

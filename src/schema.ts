@@ -7,12 +7,13 @@ const nullableText = Schema.NullOr(Schema.String).pipe(
   Schema.withDecodingDefaultKey(Effect.succeed(null)),
 );
 const page = { title: text, url: Schema.String };
+/** Brave leaves out `web` when it finds nothing. */
 export const BraveResponse = Schema.Struct({
   web: Schema.Struct({
     results: Schema.Array(
       Schema.Struct({ ...page, age: nullableText, description: text }),
     ),
-  }),
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed({ results: [] }))),
 });
 export const KeenableResponse = Schema.Struct({
   results: Schema.Array(

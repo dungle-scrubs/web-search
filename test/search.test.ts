@@ -104,6 +104,12 @@ it("maps Brave results and caps direct requests", async () => {
   ).toEqual([{ ...page, snippet: "snippet", published: "yesterday" }]);
   expect(f.requests[0]?.url).toContain("count=20&q=test+query&freshness=pw");
 });
+it("treats a Brave reply without web results as empty", async () => {
+  const f = fixture([response({ type: "search" })]);
+  expect(
+    await Effect.runPromise(braveSearch(token, "q").pipe(Effect.provide(f.layer))),
+  ).toEqual([]);
+});
 it.each([401, 402, 403])("uses anonymous Parallel after keyed %i", async (status) => {
   const f = fixture([denied, response({}, status), anonymous], all);
   const answer = await Effect.runPromise(
@@ -147,16 +153,16 @@ it("preserves the first empty result and skips anonymous freshness", async () =>
   ]);
 });
 it.each([
-  balance(99),
-  denied,
-  new HttpError(),
-  response("invalid"),
-])("fails closed on low or unknown credits", async (reply) => {
+  [balance(99), "quota"],
+  [denied, "auth"],
+  [new HttpError(), "unavailable"],
+  [response("invalid"), "invalid_response"],
+] as const)("never searches on low or unknown credits", async (reply, reason) => {
   const f = fixture([empty, reply], { firecrawlApiKey: token });
   const answer = await Effect.runPromise(
     f.search({ freshness: "day" }).pipe(Effect.provide(f.layer)),
   );
-  expect(answer.skipped[3]?.reason).toBe("quota");
+  expect(answer.skipped[3]?.reason).toBe(reason);
   expect(f.requests.map((r) => r.url)).toEqual([
     "https://api.keenable.ai/v1/search/public",
     "https://api.firecrawl.dev/v2/team/credit-usage",

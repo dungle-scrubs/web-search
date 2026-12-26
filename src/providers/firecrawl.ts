@@ -20,8 +20,8 @@ export const firecrawl: Provider = {
     count,
     freshness,
   }: SearchInput) {
-    const balance = yield* credits(key).pipe(Effect.option);
-    if (balance._tag === "None" || balance.value.remainingCredits < 100)
+    const balance = yield* credits(key);
+    if (balance.remainingCredits < 100)
       return yield* new ProviderError({ provider: "firecrawl", reason: "quota" });
     const body = yield* request("firecrawl", {
       ...post(
