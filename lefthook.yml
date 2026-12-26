@@ -18,4 +18,4 @@ pre-push:
       run: >-
         command -v trufflehog >/dev/null
         || { echo "trufflehog is not installed, so the secret scan did not run"; exit 0; };
-        trufflehog git "file://$PWD" --no-verification --no-update --fail
+        trufflehog git "file://$PWD" --no-verification --no-update --fail --fail-on-scan-errors

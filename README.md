@@ -52,7 +52,7 @@ web-search current node lts version
 
 ### Search without an API key
 
-Give the query as plain words. The command prints JSON on stdout and exits 0.
+Give the query as plain words. When a provider answers, the command prints JSON on stdout and exits 0.
 
 ```console
 $ web-search -c 2 current node lts version | jq -r '.provider, .results[].url'
@@ -63,8 +63,8 @@ https://endoflife.date/nodejs
 
 ### Limit results to recent pages
 
-`-c` sets the number of results, up to 20. `-f` keeps pages from the last
-`day`, `week`, `month` or `year`.
+`-c` sets the number of results, up to 20. `-f` asks the provider for pages
+from the last `day`, `week`, `month` or `year`. The provider applies the filter.
 
 ```console
 $ web-search -c 3 -f week "node.js security release" \
@@ -158,7 +158,7 @@ web-search usage [--json]
 | `words...` | The query. Use `-q` instead if the first word is `usage`. |
 | `-q, --query <query>` | The query as one argument. Cannot be combined with words. |
 | `-c, --count <n>` | Number of results, from 1 to 20. Default 10. |
-| `-f, --freshness <window>` | Only pages from the last `day`, `week`, `month` or `year`. |
+| `-f, --freshness <window>` | Ask the provider for pages from the last `day`, `week`, `month` or `year`. |
 | `-V, --version` | Print the version. |
 | `-h, --help` | Print help. |
 
@@ -166,7 +166,7 @@ web-search usage [--json]
 
 | Exit | Meaning |
 | --- | --- |
-| 0 | A provider answered. `results` can be empty. Also help and version. |
+| 0 | A provider answered. `results` can be empty. Also `usage`, help and version. |
 | 1 | Search unavailable. No provider gave a valid answer. The reasons go to stderr. |
 | 2 | Invalid arguments. |
 
@@ -225,8 +225,8 @@ oracle owns, list the planted faults that no rule notices:
 pnpm exec oracle-gaps --package .
 ```
 
-[CONTRIBUTING.md](CONTRIBUTING.md) has the conventions, and
-[SECURITY.md](SECURITY.md) says how to report a vulnerability.
+[CONTRIBUTING.md](https://github.com/dungle-scrubs/web-search/blob/main/CONTRIBUTING.md) has the conventions, and
+[SECURITY.md](https://github.com/dungle-scrubs/web-search/blob/main/SECURITY.md) says how to report a vulnerability.
 
 ## Status
 

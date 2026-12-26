@@ -11,7 +11,7 @@ A search prints one JSON object.
 | --- | --- |
 | `provider` | The provider that answered. If every valid answer was empty, the first one that answered. |
 | `results[]` | `title`, `url`, `snippet` and `published`. `published` is `null` when the provider gives no date. A snippet is one line of at most 1,000 characters. |
-| `skipped[]` | `provider`, `mode`, `reason`, `message` and `retryAt` for each provider passed over. `mode` is `keyed`, `anonymous` or `null`. |
+| `skipped[]` | `provider`, `mode`, `reason`, `message` and `retryAt` for each provider passed over. `mode` is `keyed`, `anonymous` or `null`. `retryAt` is an ISO 8601 time, or `null` when there is no cooldown. |
 
 API keys are removed from every field before printing.
 
@@ -19,10 +19,10 @@ API keys are removed from every field before printing.
 
 A provider that fails is left alone for a while, so the next search does not
 wait for the same failure. That pause is a cooldown, and `web-search` saves it
-between runs. If no provider returns results, each provider whose cooldown came
-from a rate limit or an outage gets one more try in the same search. A provider
-that is out of credit or has a bad key is not asked again until its cooldown
-ends.
+between runs. A provider in a cooldown is passed over without a request. If no
+provider returns results, each provider that was passed over for a rate-limit
+or outage cooldown gets one try in the same search. A provider that is out of
+credit or has a bad key is not asked again until its cooldown ends.
 
 | `reason` | Cause | Cooldown |
 | --- | --- | --- |
@@ -37,8 +37,9 @@ ends.
 | `not_configured` | No API key for a provider that needs one | None |
 
 A request times out after 10 seconds, or 15 seconds for a Firecrawl search.
-With and without a key, Keenable and Parallel keep separate cooldowns, so a new
-key takes effect at once.
+With and without a key, Keenable and Parallel keep separate cooldowns, so a key
+that you add to either one is used at once. A key that replaces a refused key
+waits for the cooldown of the old key to end.
 
 ## State file
 
