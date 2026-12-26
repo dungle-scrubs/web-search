@@ -7,22 +7,20 @@ export {
   formatError,
   HttpError,
   MissingQuery,
-  NoProvider,
   ProviderError,
 } from "./errors.js";
-export type { HttpRequest } from "./http.js";
+export type { HttpRequest, HttpResponse } from "./http.js";
 export { HttpClient, HttpClientLive } from "./http.js";
 export { braveSearch } from "./providers/brave.js";
-export { serperSearch } from "./providers/serper.js";
 export { webSearch } from "./search.js";
 export type { SettingsShape } from "./settings.js";
 export {
-  hasSearch,
   Settings,
   SettingsLive,
   settingsFromEnv,
   settingsLayer,
 } from "./settings.js";
+export { CooldownStore, CooldownStoreLive, memoryStore } from "./store.js";
 export type {
   Freshness,
   Provider,
@@ -32,3 +30,5 @@ export type {
   WebSearchResponse,
 } from "./types.js";
 export { FRESHNESS } from "./types.js";
+export type { UsageRow } from "./usage.js";
+export { usage } from "./usage.js";

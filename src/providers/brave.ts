@@ -1,56 +1,50 @@
-/** Brave Search provider — the primary backend. */
-
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 import { boundedCount } from "../count.js";
-import { ProviderError } from "../errors.js";
-import { HttpClient } from "../http.js";
-import { BraveResponse } from "../schema.js";
-import type { Freshness, Source } from "../types.js";
+import type { Provider, SearchInput } from "../provider.js";
+import { normalize, request } from "../provider.js";
+import { BraveResponse, decode } from "../schema.js";
+import type { Freshness } from "../types.js";
+export const brave: Provider = {
+  name: "brave",
+  search: Effect.fn("brave.search")(function* ({
+    key,
+    query,
+    count,
+    freshness,
+    recordBrave,
+  }: SearchInput) {
+    const params = new URLSearchParams({ count: String(count), q: query });
+    if (freshness) params.set("freshness", `p${freshness[0]}`);
+    const body = yield* request(
+      "brave",
+      {
+        url: `https://api.search.brave.com/res/v1/web/search?${params}`,
+        headers: { Accept: "application/json", "X-Subscription-Token": key },
+      },
+      recordBrave,
+    );
+    const { web } = yield* decode("brave", BraveResponse, body);
+    return web.results.map(({ age, description, ...page }) => ({
+      ...page,
+      published: age,
+      snippet: description,
+    }));
+  }),
+};
 
-const ENDPOINT = "https://api.search.brave.com/res/v1/web/search";
-
-const FRESHNESS_MAP = {
-  day: "pd",
-  month: "pm",
-  week: "pw",
-  year: "py",
-} as const satisfies Record<Freshness, string>;
-
-/** Query Brave Search and normalize its results into `Source[]`. */
-export const braveSearch = (
-  apiKey: string,
+export const braveSearch = Effect.fn("braveSearch")(function* (
+  key: string,
   query: string,
   count = 10,
   freshness?: Freshness,
-): Effect.Effect<readonly Source[], ProviderError, HttpClient> =>
-  Effect.gen(function* () {
-    const http = yield* HttpClient;
-    const params = new URLSearchParams({
-      count: String(boundedCount(count)),
-      q: query,
-    });
-    if (freshness) {
-      params.set("freshness", FRESHNESS_MAP[freshness]);
-    }
-
-    const json = yield* http
-      .fetchJson({
-        url: `${ENDPOINT}?${params.toString()}`,
-        headers: {
-          Accept: "application/json",
-          "X-Subscription-Token": apiKey,
-        },
-      })
-      .pipe(
-        Effect.mapError(
-          (error) => new ProviderError({ message: error.message, provider: "brave" }),
-        ),
-      );
-
-    const decoded = yield* Schema.decodeUnknownEffect(BraveResponse)(json).pipe(
-      Effect.mapError(
-        (error) => new ProviderError({ message: error.message, provider: "brave" }),
-      ),
-    );
-    return decoded.web.results;
+) {
+  const results = yield* brave.search({
+    key,
+    query,
+    count: boundedCount(count),
+    freshness,
+    now: 0,
+    recordBrave: () => {},
   });
+  return normalize(results, boundedCount(count), { braveApiKey: key });
+});

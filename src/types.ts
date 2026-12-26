@@ -1,34 +1,47 @@
-/** Core domain types for the web-search library. */
+import { Schema } from "effect";
 
-/** Recency filter accepted by `webSearch`. Brave-only; ignored by Serper. */
 export const FRESHNESS = ["day", "week", "month", "year"] as const;
 export type Freshness = (typeof FRESHNESS)[number];
-
-/** Search backends, in fallback order. */
-export type Provider = "brave" | "serper";
-
-/** A single normalized search result, uniform across providers. */
+export const ProviderName = Schema.Literals([
+  "keenable",
+  "parallel",
+  "exa",
+  "firecrawl",
+  "brave",
+  "tinyfish",
+]);
+export type Provider = typeof ProviderName.Type;
+export const Reason = Schema.Literals([
+  "quota",
+  "auth",
+  "rate_limited",
+  "unavailable",
+  "invalid_response",
+  "bad_request",
+  "empty",
+  "unsupported",
+  "not_configured",
+]);
+export type Reason = typeof Reason.Type;
+export const Failure = Schema.Struct({
+  message: Schema.String,
+  mode: Schema.NullOr(Schema.Literals(["anonymous", "keyed"])),
+  provider: ProviderName,
+  reason: Reason,
+  retryAt: Schema.NullOr(Schema.String),
+});
+export type ProviderFailure = typeof Failure.Type;
 export interface Source {
-  /** Provider-reported recency string (e.g. "2 days ago"), or null when absent. */
   readonly published: string | null;
   readonly snippet: string;
   readonly title: string;
   readonly url: string;
 }
-
-/** A successful search: the results plus which provider served them. */
 export interface WebSearchResponse {
   readonly provider: Provider;
   readonly results: readonly Source[];
+  readonly skipped: readonly ProviderFailure[];
 }
-
-/** A single provider's failure, retained for fallback diagnostics. */
-export interface ProviderFailure {
-  readonly message: string;
-  readonly provider: Provider;
-}
-
-/** Arguments for a single `webSearch` call. */
 export interface SearchArgs {
   readonly count?: number;
   readonly freshness?: Freshness | undefined;

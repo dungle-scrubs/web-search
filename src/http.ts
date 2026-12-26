@@ -1,71 +1,39 @@
-/** HTTP client as an injectable service: JSON fetch with a hard timeout. */
-
-import { Context, Duration, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer } from "effect";
 import { HttpError } from "./errors.js";
-
-const TIMEOUT = Duration.seconds(30);
-
 export interface HttpRequest {
   readonly body?: string;
   readonly headers: Record<string, string>;
   readonly method?: "GET" | "POST";
+  readonly timeoutMs?: number;
   readonly url: string;
 }
-
-/**
- * Fetches a URL and parses JSON, surfacing non-2xx, network, and timeout
- * failures as `HttpError`. Provided as a service so callers (and tests) can swap
- * the transport via a `Layer`.
- */
+export interface HttpResponse {
+  readonly headers: Record<string, string>;
+  readonly status: number;
+  readonly text: string;
+}
 export class HttpClient extends Context.Service<
   HttpClient,
-  { readonly fetchJson: (request: HttpRequest) => Effect.Effect<unknown, HttpError> }
+  { readonly request: (request: HttpRequest) => Effect.Effect<HttpResponse, HttpError> }
 >()("web-search/HttpClient") {}
-
-function toHttpError(error: unknown): HttpError {
-  return new HttpError({
-    message: error instanceof Error ? error.message : String(error),
-  });
-}
-
-const fetchJson = (request: HttpRequest): Effect.Effect<unknown, HttpError> =>
-  Effect.gen(function* () {
-    const response = yield* Effect.tryPromise({
-      // The signal is aborted when this effect is interrupted (e.g. on timeout).
-      try: (signal) =>
-        fetch(request.url, {
-          body: request.body,
-          headers: request.headers,
-          method: request.method ?? "GET",
-          signal,
-        }),
-      catch: toHttpError,
-    });
-    if (!response.ok) {
-      return yield* Effect.fail(
-        new HttpError({
-          message: `HTTP ${response.status} ${response.statusText}`,
-        }),
-      );
-    }
-    return yield* Effect.tryPromise({
-      try: () => response.json(),
-      catch: toHttpError,
-    });
-  }).pipe(
-    Effect.timeoutOption(TIMEOUT),
-    Effect.matchEffect({
-      onFailure: (error) => Effect.fail(error),
-      onSuccess: (result) =>
-        Option.isNone(result)
-          ? Effect.fail(
-              new HttpError({
-                message: `timed out after ${Duration.toMillis(TIMEOUT)}ms`,
-              }),
-            )
-          : Effect.succeed(result.value),
-    }),
-  );
-
-/** Live HTTP client backed by the global `fetch`. */
-export const HttpClientLive = Layer.succeed(HttpClient, { fetchJson });
+export const HttpClientLive = Layer.succeed(
+  HttpClient,
+  HttpClient.of({
+    request: ({ timeoutMs = 10000, url, ...init }) =>
+      Effect.tryPromise({
+        try: async (signal) => {
+          const response = await fetch(url, {
+            ...init,
+            redirect: "manual",
+            signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
+          });
+          return {
+            headers: Object.fromEntries(response.headers),
+            status: response.status,
+            text: await response.text(),
+          };
+        },
+        catch: () => new HttpError(),
+      }),
+  }),
+);
