@@ -43,6 +43,7 @@ export const parallel: Provider = {
   name: "parallel",
   search: Effect.fn("parallel.search")(function* (input: SearchInput) {
     const { key, query, count } = input;
+    const since = after(input);
     const body = key
       ? yield* request(
           "parallel",
@@ -55,9 +56,7 @@ export const parallel: Provider = {
               mode: "fast",
               advanced_settings: {
                 max_results: Math.min(count, 10),
-                source_policy: input.freshness
-                  ? { after_date: after(input)?.slice(0, 10) }
-                  : undefined,
+                source_policy: since ? { after_date: since.slice(0, 10) } : undefined,
               },
             },
           ),

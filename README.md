@@ -102,3 +102,12 @@ pnpm test
 
 Build before testing changes to the CLI. The process tests run the compiled
 entry point through a symlink. Tests use simulated provider responses.
+
+`test/oracles/` holds [TanStack Oracles](https://tanstack.com/oracles). Each
+file states a rule, then checks it against the real code over many generated
+searches with stand-in services, so no test calls a provider. After you change
+code that an oracle owns, find the faults that no rule would notice:
+
+```sh
+pnpm exec oracle-gaps --package .
+```

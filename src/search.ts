@@ -14,7 +14,7 @@ import { tinyfish } from "./providers/tinyfish.js";
 import type { SettingsShape } from "./settings.js";
 import { Settings } from "./settings.js";
 import type { Cooldown } from "./store.js";
-import { CooldownStore } from "./store.js";
+import { active, CooldownStore } from "./store.js";
 import type { ProviderFailure, SearchArgs, WebSearchResponse } from "./types.js";
 
 export const providers = [keenable, parallel, exa, firecrawl, brave, tinyfish];
@@ -69,18 +69,14 @@ export const webSearch = Effect.fn("webSearch")(function* (
   const start = yield* Clock.currentTimeMillis;
   const initial = yield* store.load;
   let braveUsage = initial.brave;
-  let cooldowns = initial.cooldowns.filter(
-    (c) => c.until > start && c.until <= start + dayMs,
-  );
+  let cooldowns = active(initial.cooldowns, start);
   const count = boundedCount(args.count ?? 10);
   const skipped: ProviderFailure[] = [];
   const queue = providers.map((provider) => attempt(provider, settings));
   const retries: Attempt[] = [];
   let empty: Provider["name"] | undefined;
   for (const pass of [queue, retries]) {
-    while (pass.length) {
-      const current = pass.shift();
-      if (!current) break;
+    for (let current = pass.shift(); current; current = pass.shift()) {
       const { provider, key, mode } = current;
       const name = provider.name;
       function skip(reason: ProviderFailure["reason"], until?: number): void {
