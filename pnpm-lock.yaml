@@ -23,10 +23,10 @@ importers:
         version: 2.5.1
       '@tanstack/oracles':
         specifier: 0.0.11
-        version: 0.0.11(fast-check@4.11.1)(vitest@4.1.12(@types/node@26.0.1)(vite@7.3.8(@types/node@26.0.1)(yaml@2.9.0)))
+        version: 0.0.11(fast-check@4.11.1)(vitest@4.1.12(@types/node@26.6.12)(vite@7.3.8(@types/node@26.6.12)(yaml@2.9.0)))
       '@types/node':
-        specifier: ^26.0.1
-        version: 26.0.1
+        specifier: ^26.6.12
+        version: 26.6.12
       fast-check:
         specifier: ^4.11.1
         version: 4.11.1
@@ -38,10 +38,10 @@ importers:
         version: 6.0.3
       vite:
         specifier: ^7.3.8
-        version: 7.3.8(@types/node@26.0.1)(yaml@2.9.0)
+        version: 7.3.8(@types/node@26.6.12)(yaml@2.9.0)
       vitest:
         specifier: ^4.1.12
-        version: 4.1.12(@types/node@26.0.1)(vite@7.3.8(@types/node@26.0.1)(yaml@2.9.0))
+        version: 4.1.12(@types/node@26.6.12)(vite@7.3.8(@types/node@26.6.12)(yaml@2.9.0))
 
 packages:
 
@@ -407,8 +407,8 @@ packages:
   '@types/estree@1.0.11':
     resolution: {integrity: sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==}
 
-  '@types/node@26.0.1':
-    resolution: {integrity: sha512-fc3KiUoBt6kie0N9bIW3E47vZsuaMf0PM2AaUpLCLT0s/LvX1nxAim6Fc049cNxODPpGm6qRAuUOB86SkRuPQw==}
+  '@types/node@26.6.12':
+    resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
 
   '@vitest/expect@4.1.12':
     resolution: {integrity: sha512-vFlTt+YEu9WBpNjdGayNmlMVzrWPi1+sv853/7t2FU7hpO5gAFBKHzQmkCq5Xjpr+evegF2994LQT3hF3mRlqQ==}
@@ -611,8 +611,8 @@ packages:
     engines: {node: '>=14.17'}
     hasBin: true
 
-  undici-types@8.3.0:
-    resolution: {integrity: sha512-j375ScV60dom+YkPFIfTLcOiPxkN/buHz5GobjLhixFuANaNs3C9l4GmrWqejgXWJ7BbJcFYpTEUkS1Ge8bpZQ==}
+  undici-types@8.9.0:
+    resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
   vite@7.3.8:
     resolution: {integrity: sha512-3tTi78MAKhVk9h+YZVXMQ8POmneJuE97QUPAWtJghHzhH7BAyiqQOC2KZh1DWOsu/USB2cRXhznPByaabvYXfw==}
@@ -902,10 +902,10 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@tanstack/oracles@0.0.11(fast-check@4.11.1)(vitest@4.1.12(@types/node@26.0.1)(vite@7.3.8(@types/node@26.0.1)(yaml@2.9.0)))':
+  '@tanstack/oracles@0.0.11(fast-check@4.11.1)(vitest@4.1.12(@types/node@26.6.12)(vite@7.3.8(@types/node@26.6.12)(yaml@2.9.0)))':
     dependencies:
       fast-check: 4.11.1
-      vitest: 4.1.12(@types/node@26.0.1)(vite@7.3.8(@types/node@26.0.1)(yaml@2.9.0))
+      vitest: 4.1.12(@types/node@26.6.12)(vite@7.3.8(@types/node@26.6.12)(yaml@2.9.0))
 
   '@types/chai@5.2.3':
     dependencies:
@@ -916,9 +916,9 @@ snapshots:
 
   '@types/estree@1.0.11': {}
 
-  '@types/node@26.0.1':
+  '@types/node@26.6.12':
     dependencies:
-      undici-types: 8.3.0
+      undici-types: 8.9.0
 
   '@vitest/expect@4.1.12':
     dependencies:
@@ -929,13 +929,13 @@ snapshots:
       chai: 6.3.0
       tinyrainbow: 3.2.1
 
-  '@vitest/mocker@4.1.12(vite@7.3.8(@types/node@26.0.1)(yaml@2.9.0))':
+  '@vitest/mocker@4.1.12(vite@7.3.8(@types/node@26.6.12)(yaml@2.9.0))':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 7.3.8(@types/node@26.0.1)(yaml@2.9.0)
+      vite: 7.3.8(@types/node@26.6.12)(yaml@2.9.0)
 
   '@vitest/pretty-format@4.1.12':
     dependencies:
@@ -1137,9 +1137,9 @@ snapshots:
 
   typescript@6.0.3: {}
 
-  undici-types@8.3.0: {}
+  undici-types@8.9.0: {}
 
-  vite@7.3.8(@types/node@26.0.1)(yaml@2.9.0):
+  vite@7.3.8(@types/node@26.6.12)(yaml@2.9.0):
     dependencies:
       esbuild: 0.28.2
       fdir: 6.5.0(picomatch@4.0.7)
@@ -1148,14 +1148,14 @@ snapshots:
       rollup: 4.71.1
       tinyglobby: 0.2.17
     optionalDependencies:
-      '@types/node': 26.0.1
+      '@types/node': 26.6.12
       fsevents: 2.3.3
       yaml: 2.9.0
 
-  vitest@4.1.12(@types/node@26.0.1)(vite@7.3.8(@types/node@26.0.1)(yaml@2.9.0)):
+  vitest@4.1.12(@types/node@26.6.12)(vite@7.3.8(@types/node@26.6.12)(yaml@2.9.0)):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@7.3.8(@types/node@26.0.1)(yaml@2.9.0))
+      '@vitest/mocker': 4.1.12(vite@7.3.8(@types/node@26.6.12)(yaml@2.9.0))
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -1172,10 +1172,10 @@ snapshots:
       tinyexec: 1.6.0
       tinyglobby: 0.2.17
       tinyrainbow: 3.2.1
-      vite: 7.3.8(@types/node@26.0.1)(yaml@2.9.0)
+      vite: 7.3.8(@types/node@26.6.12)(yaml@2.9.0)
       why-is-node-running: 2.3.0
     optionalDependencies:
-      '@types/node': 26.0.1
+      '@types/node': 26.6.12
     transitivePeerDependencies:
       - msw
 
