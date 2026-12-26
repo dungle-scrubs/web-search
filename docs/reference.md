@@ -20,8 +20,8 @@ API keys are removed from every field before printing.
 A provider that fails is left alone for a while, so the next search does not
 wait for the same failure. That pause is a cooldown, and `web-search` saves it
 between runs. A provider in a cooldown is passed over without a request. If no
-provider returns results, each provider that was passed over for a rate-limit
-or outage cooldown gets one try in the same search. A provider that is out of
+provider returns results, the providers that were passed over for a rate-limit
+or outage cooldown are tried once, in order, until one returns results. A provider that is out of
 credit or has a bad key is not asked again until its cooldown ends.
 
 | `reason` | Cause | Cooldown |
