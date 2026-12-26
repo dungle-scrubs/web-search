@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { Failure, ProviderName, Reason } from "./types.js";
 
-export class MissingQuery extends Schema.TaggedErrorClass<MissingQuery>()(
+export class MissingQuery extends Schema.TaggedError<MissingQuery>()(
   "MissingQuery",
   {},
 ) {
@@ -9,7 +9,7 @@ export class MissingQuery extends Schema.TaggedErrorClass<MissingQuery>()(
     return "Missing required query";
   }
 }
-export class AllProvidersFailed extends Schema.TaggedErrorClass<AllProvidersFailed>()(
+export class AllProvidersFailed extends Schema.TaggedError<AllProvidersFailed>()(
   "AllProvidersFailed",
   { skipped: Schema.Array(Failure) },
 ) {
@@ -23,7 +23,7 @@ export class AllProvidersFailed extends Schema.TaggedErrorClass<AllProvidersFail
     return this.skipped;
   }
 }
-export class ProviderError extends Schema.TaggedErrorClass<ProviderError>()(
+export class ProviderError extends Schema.TaggedError<ProviderError>()(
   "ProviderError",
   { provider: ProviderName, reason: Reason, retryAt: Schema.optional(Schema.Number) },
 ) {
@@ -31,7 +31,7 @@ export class ProviderError extends Schema.TaggedErrorClass<ProviderError>()(
     return this.reason.replaceAll("_", " ");
   }
 }
-export class HttpError extends Schema.TaggedErrorClass<HttpError>()("HttpError", {}) {
+export class HttpError extends Schema.TaggedError<HttpError>()("HttpError", {}) {
   override get message() {
     return "Network error or timeout";
   }
