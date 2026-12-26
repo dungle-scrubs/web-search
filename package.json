@@ -1,6 +1,6 @@
 {
   "name": "@dungle-scrubs/web-search",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "description": "Your agent's web search keeps working when a provider runs out.",
   "type": "module",
   "license": "MIT",
