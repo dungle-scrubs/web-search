@@ -64,7 +64,8 @@ The CLI saves cooldowns and Brave usage in
 `${XDG_STATE_HOME:-~/.local/state}/web-search/state.json`. It stores neither
 queries nor keys. Searches continue if state is missing, corrupt or unwritable.
 If the first pass finds nothing, the tool retries providers skipped because
-of a pre-existing rate limit or outage once. Quota and authentication
+of a pre-existing rate limit or outage once. If that retry shows that the
+Parallel key is refused, anonymous Parallel gets its one try too. Quota and authentication
 cooldowns stay in effect.
 
 ## Library
@@ -102,3 +103,12 @@ pnpm test
 
 Build before testing changes to the CLI. The process tests run the compiled
 entry point through a symlink. Tests use simulated provider responses.
+
+`test/oracles/` holds [TanStack Oracles](https://tanstack.com/oracles). Each
+file states a rule, then checks it against the real code over many generated
+searches with stand-in services, so no test calls a provider. After you change
+code that an oracle owns, find the faults that no rule would notice:
+
+```sh
+pnpm exec oracle-gaps --package .
+```

@@ -6,7 +6,7 @@ import { billing } from "./providers/keenable.js";
 import { totals } from "./providers/tinyfish.js";
 import { attempt, providers } from "./search.js";
 import { Settings } from "./settings.js";
-import { CooldownStore } from "./store.js";
+import { active, CooldownStore } from "./store.js";
 import type { Provider } from "./types.js";
 
 export interface UsageRow {
@@ -38,18 +38,18 @@ export const usage = Effect.fn("usage")(function* () {
   const settings = yield* Settings;
   const state = yield* (yield* CooldownStore).load;
   const now = yield* Clock.currentTimeMillis;
+  const cooldowns = active(state.cooldowns, now);
   const rows = yield* Effect.forEach(
     providers,
     (provider) => {
       const { key, mode } = attempt(provider, settings);
       const name = provider.name;
-      const expiry = state.cooldowns.find(
-        (c) => c.provider === name && c.mode === mode && c.until > now,
-      )?.until;
+      const configured = !!key || mode === "anonymous";
+      const cooldown = cooldowns.find((c) => c.provider === name && c.mode === mode);
       const row: UsageRow = {
         asOf: null,
-        configured: !!key || mode === "anonymous",
-        coolingDownUntil: iso(expiry ?? null),
+        configured,
+        coolingDownUntil: configured ? iso(cooldown?.until ?? null) : null,
         limit: null,
         note: "",
         provider: name,
@@ -64,7 +64,7 @@ export const usage = Effect.fn("usage")(function* () {
         ProviderError,
         HttpClient
       > {
-        if (!row.configured) return { ...row, note: "No API key configured" };
+        if (!configured) return { ...row, note: "No API key configured" };
         switch (name) {
           case "keenable": {
             if (!key) return { ...row, note: "Keyless searches share an IP limit" };

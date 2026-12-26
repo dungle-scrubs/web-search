@@ -3,6 +3,7 @@ import { chmod, mkdir, readFile, rename, unlink, writeFile } from "node:fs/promi
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { Context, Effect, Layer, Schema } from "effect";
+import { dayMs } from "./provider.js";
 import { ProviderName } from "./types.js";
 
 const Cooldown = Schema.Struct({
@@ -23,6 +24,13 @@ const State = Schema.Struct({
 });
 export type State = typeof State.Type;
 export type Cooldown = typeof Cooldown.Type;
+/**
+ * The cooldowns that hold at this moment. None lasts longer than a day, so one
+ * that ends later was saved before the clock was set back, and is ignored.
+ */
+export function active(cooldowns: readonly Cooldown[], now: number): Cooldown[] {
+  return cooldowns.filter((c) => c.until > now && c.until <= now + dayMs);
+}
 export class CooldownStore extends Context.Service<
   CooldownStore,
   {
